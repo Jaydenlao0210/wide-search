@@ -1,0 +1,24 @@
+{
+  "name": "wide-search",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Search Chinese and global sources with transparent coverage and deduplicated results.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "test": "node --test",
+    "search": "node scripts/search.mjs"
+  },
+  "dependencies": {
+    "domhandler": "5.0.3",
+    "domutils-current": "npm:domutils@4.1.2",
+    "open-websearch": "2.2.0"
+  },
+  "overrides": {
+    "css-what": "8.1.0",
+    "domutils": "file:./compat",
+    "parse5": "8.1.1",
+    "zod": "4.6.7"
+  }
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Wide Search"
+  short_description: "Search Chinese and global sources, then merge duplicate links"
+  default_prompt: "Use $wide-search to look for recent public freelance requests in Chinese and English and verify the original listings."
