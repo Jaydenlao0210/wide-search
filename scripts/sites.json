@@ -1,0 +1,37 @@
+[
+  {
+    "aliases": ["ig", "instagram", "insta"],
+    "url": "https://www.instagram.com/accounts/login/",
+    "home": "https://www.instagram.com/"
+  },
+  {
+    "aliases": ["fb", "facebook", "臉書", "脸书"],
+    "url": "https://www.facebook.com/login/",
+    "home": "https://www.facebook.com/"
+  },
+  {
+    "aliases": ["x", "twitter", "推特"],
+    "url": "https://x.com/i/flow/login",
+    "home": "https://x.com/"
+  },
+  {
+    "aliases": ["bilibili", "b站", "bili", "嗶哩嗶哩", "哔哩哔哩"],
+    "url": "https://passport.bilibili.com/login",
+    "home": "https://www.bilibili.com/"
+  },
+  {
+    "aliases": ["taobao", "淘寶", "淘宝"],
+    "url": "https://login.taobao.com/member/login.jhtml",
+    "home": "https://www.taobao.com/"
+  },
+  {
+    "aliases": ["douyin", "抖音"],
+    "url": "https://www.douyin.com/",
+    "home": "https://www.douyin.com/"
+  },
+  {
+    "aliases": ["xiaohongshu", "xhs", "小紅書", "小红书"],
+    "url": "https://www.xiaohongshu.com/explore",
+    "home": "https://www.xiaohongshu.com/"
+  }
+]

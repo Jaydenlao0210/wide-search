@@ -22,11 +22,20 @@ async function search(engine, query, limit) {
   return parseReply(output.stdout, engine);
 }
 
-if (process.argv.includes('--help')) {
+const args = process.argv.slice(2);
+if (args.includes('--help')) {
   console.log('node scripts/search.mjs "query" [--region all|cn|global | --engines bing,brave] [--limit 1-50] [--links-only]');
+  console.log('node scripts/search.mjs --login <site-or-domain>  (offline browser handoff)');
 } else {
   try {
-    const report = await collect(options(process.argv.slice(2)), search);
+    let report;
+    if (args.some(arg => arg === '--login' || arg.startsWith('--login='))) {
+      if (args.length !== 2 || args[0] !== '--login') throw Error('Use --login <site-or-domain> alone.');
+      const { loginTarget } = await import('./login.mjs');
+      report = loginTarget(args[1]);
+    } else {
+      report = await collect(options(args), search);
+    }
     console.log(JSON.stringify(report, null, 2));
     if (report.status === 'failed') process.exitCode = 1;
   } catch (error) {
