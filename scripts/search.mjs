@@ -23,13 +23,16 @@ async function search(engine, query, limit) {
 }
 
 const args = process.argv.slice(2);
-if (args.includes('--help')) {
+const end = args.indexOf('--');
+const flags = end < 0 ? args : args.slice(0, end);
+const login = flags.some(arg => arg === '--login' || arg.startsWith('--login='));
+if (!login && args.includes('--help')) {
   console.log('node scripts/search.mjs "query" [--region all|cn|global | --engines bing,brave] [--limit 1-50] [--links-only]');
   console.log('node scripts/search.mjs --login <site-or-domain>  (offline browser handoff)');
 } else {
   try {
     let report;
-    if (args.some(arg => arg === '--login' || arg.startsWith('--login='))) {
+    if (login) {
       if (args.length !== 2 || args[0] !== '--login') throw Error('Use --login <site-or-domain> alone.');
       const { loginTarget } = await import('./login.mjs');
       report = loginTarget(args[1]);

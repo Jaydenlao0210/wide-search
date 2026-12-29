@@ -78,3 +78,28 @@ test('login cannot be mixed with a query or search options and never echoes sens
     assert.doesNotMatch(result.stderr, /private/);
   }
 });
+
+test('help cannot make a malformed login look successful', () => {
+  for (const args of [['--login', '--help'], ['--login', 'ig', '--help'], ['--help', '--login', 'x']]) {
+    const result = run(...args);
+    assert.equal(result.status, 2, args.join(' '));
+    assert.equal(result.stdout, '');
+  }
+  const help = run('--help');
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /--login/);
+});
+
+test('a literal --login after the option terminator remains searchable text', () => {
+  const result = run('--links-only', 'how to use', '--', '--login');
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.status, 'links_only');
+  assert.equal(report.query, 'how to use --login');
+});
+
+test('legacy help invocations still stop before public search', () => {
+  const result = run('why', '--', '--help');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^node scripts\/search\.mjs/);
+});
