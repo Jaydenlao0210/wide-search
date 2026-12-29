@@ -1,8 +1,8 @@
 {
   "name": "wide-search",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Search Chinese and global sources with transparent coverage and deduplicated results.",
+  "description": "Hand off website sign-in to a browser or search public sources across multiple engines.",
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=22.12" },
