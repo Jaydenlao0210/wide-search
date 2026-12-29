@@ -11,9 +11,11 @@
     "search": "node scripts/search.mjs"
   },
   "dependencies": {
+    "cheerio": "1.2.0",
     "domhandler": "5.0.3",
     "domutils-current": "npm:domutils@4.1.2",
-    "open-websearch": "2.2.0"
+    "open-websearch": "2.2.0",
+    "request-filtering-agent": "3.3.2"
   },
   "overrides": {
     "css-what": "8.1.0",

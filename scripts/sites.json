@@ -1,36 +1,43 @@
 [
   {
     "aliases": ["ig", "instagram", "insta"],
+    "domains": ["instagram.com"],
     "url": "https://www.instagram.com/accounts/login/",
     "home": "https://www.instagram.com/"
   },
   {
     "aliases": ["fb", "facebook", "臉書", "脸书"],
+    "domains": ["facebook.com"],
     "url": "https://www.facebook.com/login/",
     "home": "https://www.facebook.com/"
   },
   {
     "aliases": ["x", "twitter", "推特"],
+    "domains": ["x.com", "twitter.com"],
     "url": "https://x.com/i/flow/login",
     "home": "https://x.com/"
   },
   {
     "aliases": ["bilibili", "b站", "bili", "嗶哩嗶哩", "哔哩哔哩"],
+    "domains": ["bilibili.com"],
     "url": "https://passport.bilibili.com/login",
     "home": "https://www.bilibili.com/"
   },
   {
     "aliases": ["taobao", "淘寶", "淘宝"],
+    "domains": ["taobao.com"],
     "url": "https://login.taobao.com/member/login.jhtml",
     "home": "https://www.taobao.com/"
   },
   {
     "aliases": ["douyin", "抖音"],
+    "domains": ["douyin.com"],
     "url": "https://www.douyin.com/",
     "home": "https://www.douyin.com/"
   },
   {
-    "aliases": ["xiaohongshu", "xhs", "小紅書", "小红书"],
+    "aliases": ["xiaohongshu", "xhs", "小紅書", "小红书", "rednote"],
+    "domains": ["xiaohongshu.com", "rednote.com"],
     "url": "https://www.xiaohongshu.com/explore",
     "home": "https://www.xiaohongshu.com/"
   }
