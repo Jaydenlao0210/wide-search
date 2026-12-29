@@ -6,6 +6,14 @@ const defaults = {
 };
 const supported = [...defaults.cn, ...defaults.global, 'startpage', 'exa', 'csdn', 'juejin', 'hackernews'];
 
+export function publicKeywords(query) {
+  if (!query || query.startsWith('--') || /[\x00-\x1f]|\w+:\/\//i.test(query) ||
+      /(?:token|secret|password|authorization|cookie|api[_-]?key|session|signature)\s*[:=]/i.test(query)) {
+    throw Error('Use public keywords only. Pass a clean public HTTPS link to --read separately.');
+  }
+  return query;
+}
+
 export function parseReply(output, engine) {
   // Some providers write progress to stdout before the JSON envelope.
   const start = output.search(/^\{/m);
@@ -23,10 +31,9 @@ export function options(args) {
     region: { type: 'string' }, engines: { type: 'string' },
     limit: { type: 'string', default: '10' }, 'links-only': { type: 'boolean' }
   } });
-  const query = positionals.join(' ').trim();
+  const query = publicKeywords(positionals.join(' ').trim());
   const region = values.region ?? 'all';
   const limit = Number(values.limit);
-  if (!query || query.startsWith('--')) throw Error('Enter a search query that does not start with --.');
   if (!['cn', 'global', 'all'].includes(region)) throw Error('Choose cn, global or all.');
   if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw Error('Limit must be an integer from 1 to 50.');
   if (values.engines !== undefined && (values.region || values['links-only'])) {

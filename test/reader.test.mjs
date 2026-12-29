@@ -146,3 +146,28 @@ test('the client identifies itself and decodes bounded gzip, Brotli and deflate 
   const result = await readPublic(page, () => reply(big, 200, { 'content-encoding': 'gzip' }));
   assert.equal(result.status, 'too_large');
 });
+
+test('X status links use the official public embed and validate its post ID without executing markup', async () => {
+  const { readPublic } = await import('../scripts/reader.mjs');
+  const url = 'https://x.com/Example/status/1234567';
+  const json = id => reply(JSON.stringify({
+    url: 'https://x.com/Example/status/' + id, author_name: 'Example',
+    html: '<blockquote class="twitter-tweet"><p>Example &amp; test</p></blockquote><script>bad()</script>'
+  }), 200, { 'content-type': 'application/json' });
+  let request;
+  const out = await readPublic(url + '?s=20', async target => { request = target; return json('1234567'); });
+  assert.equal(request.origin, 'https://publish.x.com');
+  assert.equal(request.pathname, '/oembed');
+  assert.equal(request.searchParams.get('url'), 'https://twitter.com/Example/status/1234567');
+  assert.equal(out.status, 'metadata');
+  assert.equal(out.source, 'oembed');
+  assert.equal(out.description, 'Example & test');
+  assert.doesNotMatch(JSON.stringify(out), /bad\(\)|<script/);
+  const wrong = await readPublic(url, async () => json('888'));
+  assert.equal(wrong.status, 'no_content');
+  const spoof = await readPublic('https://x.com.example.org/Example/status/1234567', async target => {
+    assert.equal(target.hostname, 'x.com.example.org');
+    return reply(post);
+  });
+  assert.equal(spoof.status, 'text');
+});

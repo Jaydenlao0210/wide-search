@@ -2,42 +2,49 @@
   {
     "aliases": ["ig", "instagram", "insta"],
     "domains": ["instagram.com"],
+    "collection": "instagram.com/p/",
     "url": "https://www.instagram.com/accounts/login/",
     "home": "https://www.instagram.com/"
   },
   {
     "aliases": ["fb", "facebook", "臉書", "脸书"],
     "domains": ["facebook.com"],
+    "collection": "facebook.com inurl:posts",
     "url": "https://www.facebook.com/login/",
     "home": "https://www.facebook.com/"
   },
   {
     "aliases": ["x", "twitter", "推特"],
     "domains": ["x.com", "twitter.com"],
+    "collection": "twitter.com",
     "url": "https://x.com/i/flow/login",
     "home": "https://x.com/"
   },
   {
     "aliases": ["bilibili", "b站", "bili", "嗶哩嗶哩", "哔哩哔哩"],
     "domains": ["bilibili.com"],
+    "collection": "bilibili.com/video/",
     "url": "https://passport.bilibili.com/login",
     "home": "https://www.bilibili.com/"
   },
   {
     "aliases": ["taobao", "淘寶", "淘宝"],
     "domains": ["taobao.com"],
+    "collection": "item.taobao.com",
     "url": "https://login.taobao.com/member/login.jhtml",
     "home": "https://www.taobao.com/"
   },
   {
     "aliases": ["douyin", "抖音"],
     "domains": ["douyin.com"],
+    "collection": "douyin.com/video/",
     "url": "https://www.douyin.com/",
     "home": "https://www.douyin.com/"
   },
   {
     "aliases": ["xiaohongshu", "xhs", "小紅書", "小红书", "rednote"],
     "domains": ["xiaohongshu.com", "rednote.com"],
+    "collection": "xiaohongshu.com/explore/",
     "url": "https://www.xiaohongshu.com/explore",
     "home": "https://www.xiaohongshu.com/"
   }

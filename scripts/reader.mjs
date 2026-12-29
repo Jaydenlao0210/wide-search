@@ -13,6 +13,22 @@ function request(url, options) {
   return new Promise((resolve, reject) => get(url, options, resolve).on('error', reject));
 }
 
+function xPost(url) {
+  if (!/^(?:(?:www|mobile)\.)?(?:x|twitter)\.com$/.test(url.hostname)) return;
+  return /^\/([a-z0-9_]{1,15})\/status\/(\d{1,20})\/?$/i.exec(url.pathname);
+}
+
+function extractEmbed(bytes, id) {
+  const data = JSON.parse(bytes.toString('utf8'));
+  const canonical = URL.parse(data?.url);
+  if (!canonical || xPost(canonical)?.[2] !== id || typeof data.html !== 'string') return { status: 'no_content' };
+  const $ = loadBuffer(Buffer.from(data.html), { encoding: { defaultEncoding: 'utf-8' } });
+  $('script,style').remove();
+  const description = clean($('blockquote.twitter-tweet p').first().text()).slice(0, 1200);
+  return description ? { status: 'metadata', source: 'oembed', title: clean(data.author_name).slice(0, 300), description }
+    : { status: 'no_content' };
+}
+
 function extract(bytes, type, url) {
   const charset = type.match(/charset=["']?([a-z0-9_-]+)/i)?.[1];
   const $ = loadBuffer(bytes, { encoding: { defaultEncoding: 'utf-8', transportLayerEncodingLabel: charset } });
@@ -43,15 +59,21 @@ function extract(bytes, type, url) {
   return preview;
 }
 
-export async function readPublic(raw, send = request) {
+export async function readPublic(raw, send = request, deadline) {
   let url = publicUrl(raw);
-  const signal = AbortSignal.timeout(7500);
+  const post = xPost(url);
+  // X publishes the same public post as a script-free text preview in our output.
+  const embed = post && new URL('https://publish.x.com/oembed?url=' +
+    encodeURIComponent('https://twitter.com/' + post[1] + '/status/' + post[2]));
+  const timeout = AbortSignal.timeout(7500);
+  const signal = deadline ? AbortSignal.any([timeout, deadline]) : timeout;
   const result = status => ({ status, url: url.href });
   try {
     for (let hop = 0; hop <= 3; hop++) {
-      const response = await send(url, {
+      const response = await send(embed || url, {
         agent, signal, headers: {
-          Accept: 'text/html,application/xhtml+xml,text/plain', 'Accept-Encoding': 'gzip, br, deflate',
+          Accept: embed ? 'application/json' : 'text/html,application/xhtml+xml,text/plain',
+          'Accept-Encoding': 'gzip, br, deflate',
           'User-Agent': 'Wide-Search/1.2 (Node.js; +https://github.com/Jaydenlao0210/wide-search)'
         }
       });
@@ -63,7 +85,7 @@ export async function readPublic(raw, send = request) {
           if (next && /\/(?:login|signin|sign-in|accounts\/login|i\/flow\/login)(?:\/|$)/i.test(next.pathname)) {
             return result('login_required');
           }
-          if (!next || next.hostname.replace(/^www\./, '') !== url.hostname.replace(/^www\./, '')) {
+          if (embed || !next || next.hostname.replace(/^www\./, '') !== url.hostname.replace(/^www\./, '')) {
             return result('redirect_blocked');
           }
           try { url = publicUrl(next.href); } catch { return result('redirect_blocked'); }
@@ -72,7 +94,11 @@ export async function readPublic(raw, send = request) {
         return result(({ 401: 'login_required', 403: 'forbidden', 429: 'rate_limited' })[code] || 'unavailable');
       }
       const type = headers['content-type'] ?? '';
-      if (!/^(?:text\/(?:html|plain)|application\/xhtml\+xml)(?:\s*;|$)/i.test(type)) {
+      if (embed && !/^application\/json(?:\s*;|$)/i.test(type)) {
+        response.destroy();
+        return result('no_content');
+      }
+      if (!embed && !/^(?:text\/(?:html|plain)|application\/xhtml\+xml)(?:\s*;|$)/i.test(type)) {
         response.destroy();
         return result('unsupported');
       }
@@ -90,6 +116,7 @@ export async function readPublic(raw, send = request) {
         if (!Object.hasOwn(decoders, encoding)) return result('unsupported');
         bytes = decoders[encoding](bytes, { maxOutputLength: maxBytes });
       }
+      if (embed) return { url: url.href, ...extractEmbed(bytes, post[2]) };
       if (/^text\/plain/i.test(type)) {
         const text = bytes.toString('utf8').trim();
         return text ? { ...result('text'), text: text.slice(0, 4000), truncated: text.length > 4000 } : result('no_content');

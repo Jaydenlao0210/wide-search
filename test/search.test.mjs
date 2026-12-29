@@ -27,6 +27,14 @@ test('invalid inputs are rejected before any requests', () => {
   }
 });
 
+test('common pasted credentials and signed links do not become general queries or echoed errors', () => {
+  for (const query of ['newsletter xsec_token=privateFixture', 'Authorization: Bearer privateFixture',
+    'go to https://example.org/?id=privateFixture', 'Cookie: sid=privateFixture', 'api_key=privateFixture']) {
+    assert.throws(() => options([query]), error => !error.message.includes('privateFixture'));
+  }
+  assert.equal(options(['OAuth token management']).query, 'OAuth token management');
+});
+
 test('region and explicit selections do not send duplicate requests', () => {
   assert.deepEqual(options(['q', '--engines', 'bing,bing,brave']).engines, ['bing', 'brave']);
   assert.deepEqual(options(['q', '--region', 'cn']).engines, ['baidu', 'sogou']);
