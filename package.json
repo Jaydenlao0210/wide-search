@@ -1,8 +1,8 @@
 {
   "name": "wide-search",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
-  "description": "Hand off website sign-in to a browser or search public sources across multiple engines.",
+  "description": "Find public sources across sites and read public pages without signing in.",
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=22.12" },

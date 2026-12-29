@@ -1,4 +1,4 @@
 interface:
   display_name: "Wide Search"
-  short_description: "Open a site's sign-in page or search public sources"
-  default_prompt: "Use $wide-search to open the sign-in page for the site I name. Let me complete sign-in on the site, then check the result."
+  short_description: "Find and verify public sources without signing in"
+  default_prompt: "Use $wide-search to find public information without signing in. Check the original pages, cite direct links, and label previews or alternative sources."
