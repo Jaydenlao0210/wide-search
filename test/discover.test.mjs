@@ -17,6 +17,7 @@ test('site search validates the whole request before dispatch and deduplicates a
   for (const args of [
     ['--sites', 'ig,'], ['--sites', 'ig,not a domain', 'q'], ['--sites', 'ig,127.0.0.1', 'q'],
     ['--sites', 'ig', 'https://example.org/?secret=42'], ['--sites', 'ig', 'xsec_token=private'],
+    ['--sites', 'ig', 'example.org/verify?code=privateFixture'], ['--sites', 'ig', '//example.org/anything?sid=privateFixture'],
     ['--sites', 'ig', 'q', '--links-only'], ['--sites', 'ig', 'q', '--login', 'ig'],
     ['--sites', 'ig', 'q', '--limit', '0'], ['--sites', 'ig', 'q', '--limit', '11'],
     ['--sites', 'ig', 'q', '--engines', 'unknown'], ['--sites', 'ig', 'q', '--sites', 'fb'],
@@ -139,4 +140,17 @@ test('a provider outage cannot be mistaken for an exhaustive empty search', asyn
     }, accessible);
   assert.deepEqual(report.coverage.map(c => c.status), ['empty', 'failed']);
   assert.equal(report.status, 'partial');
+});
+
+test('a restricted index is not retried for public alternatives', async () => {
+  const { discover, siteOptions } = await discoverModule();
+  const calls = [];
+  const report = await discover(siteOptions(['--sites', 'ig', 'topic']), async (engine, query) => {
+    calls.push([engine, query]);
+    if (engine === 'duckduckgo') throw Object.assign(Error('blocked'), { code: 'PROVIDER_RESTRICTED' });
+    return query === 'topic' ? [hit('https://www.example.org/report')] : [];
+  }, accessible);
+  assert.equal(report.coverage[0].attempts[0].status, 'restricted');
+  assert.equal(calls.filter(([engine]) => engine === 'duckduckgo').length, 1);
+  assert.equal(report.alternatives[0].evidence.status, 'text');
 });

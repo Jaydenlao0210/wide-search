@@ -50,6 +50,37 @@ test('reader extracts an attributed public excerpt and omits scripts, hidden tex
   assert.doesNotMatch(output.text, /secret|ignore|登入/);
 });
 
+test('account action permalinks cannot start a request or appear in an error', async () => {
+  const { readPublic } = await import('../scripts/reader.mjs');
+  let calls = 0;
+  for (const path of ['password/reset', 'reset-password', 'users/verify-email', 'magic-link',
+    'account/verify_email', 'auth/callback', 'magic%2Dlink', 'accounts/sign_up']) {
+    await assert.rejects(readPublic('https://www.example.org/' + path + '/privateFixture', () => { calls++; }),
+      error => !error.message.includes('privateFixture'));
+  }
+  assert.equal(calls, 0);
+});
+
+test('plain text, forms and soft access walls are classified before extracting any preview', async () => {
+  const { readPublic } = await import('../scripts/reader.mjs');
+  for (const [body, status, type = 'text/html'] of [
+    ['<main>You need to sign in to continue reading.</main>', 'login_required'],
+    ['<main>Verify you are a human before continuing.</main>', 'verification_required'],
+    ['<title>Please sign in</title><form>Sign in to continue</form>', 'login_required'],
+    ['<form><h1>請先登入</h1><input type="password"></form><meta name="description" content="generic">', 'login_required'],
+    ['<main>请先登录，登录后查看完整内容。</main>', 'login_required'],
+    ['Please log in to continue', 'login_required', 'text/plain'],
+    ['Access denied. Sign in.', 'forbidden', 'text/plain'],
+    ['<title>Just a moment...</title><form>Checking your browser</form>', 'verification_required']
+  ]) {
+    const out = await readPublic(page, () => reply(body, 200, { 'content-type': type }));
+    assert.equal(out.status, status, body);
+    assert.deepEqual(Object.keys(out).sort(), ['status', 'url']);
+  }
+  const article = await readPublic(page, () => reply('<title>How CAPTCHA works</title>' + post));
+  assert.equal(article.status, 'text');
+});
+
 test('public video description is metadata only, not a transcript or article', async () => {
   const { readPublic } = await import('../scripts/reader.mjs');
   const info = await readPublic(page, async () => reply(
@@ -104,7 +135,8 @@ test('redirects are revalidated before the next request and cannot carry session
   assert.deepEqual(seen, [page, 'https://www.example.org/posts/43']);
   for (const [location, expected] of [
     ['/accounts/login/?next=%2Fsecret', 'login_required'], ['https://127.0.0.1/', 'redirect_blocked'],
-    ['https://evil.example/', 'redirect_blocked'], ['/some?token=secret', 'redirect_blocked']
+    ['https://evil.example/', 'redirect_blocked'], ['/some?token=secret', 'redirect_blocked'],
+    ['/users/verify-email/secret', 'redirect_blocked'], ['/password/reset/secret', 'redirect_blocked']
   ]) {
     let requests = 0;
     const out = await readPublic(page, async () => { requests++; return reply('', 302, { location }); });
@@ -128,6 +160,37 @@ test('rate limits, unsupported content, large bodies and transport errors fail c
     assert.equal(out.status, status);
     assert.doesNotMatch(JSON.stringify(out), /private/);
   }
+});
+
+test('a regional RedNote handoff retains the same public note and stops before website login', async () => {
+  const { readPublic } = await import('../scripts/reader.mjs');
+  const note = '/explore/6a4296f400000000150271a1';
+  const first = 'https://www.xiaohongshu.com' + note;
+  const regional = 'https://www.rednote.com' + note;
+  const visited = [];
+  const output = await readPublic(first, async url => {
+    visited.push(url.href);
+    return reply('', 302, { location: visited.length === 1 ? regional : '/website-login?uuid=privateFixture' });
+  });
+  assert.deepEqual(visited, [first, regional]);
+  assert.equal(output.status, 'login_required');
+  assert.doesNotMatch(JSON.stringify(output), /privateFixture/);
+  const preview = await readPublic(first, async url => url.href === first
+    ? reply('', 302, { location: regional }) : reply('<meta name="description" content="公開文字">'));
+  assert.equal(preview.status, 'metadata');
+  assert.equal(preview.url, regional);
+  for (const location of [regional + 'a', regional + '?id=123', regional.replace('www.', 'different.'),
+    regional.replace('rednote.com', 'rednote.com.example.org'), regional.replace('https:', 'http:')]) {
+    let calls = 0;
+    const out = await readPublic(first, () => { calls++; return reply('', 302, { location }); });
+    assert.equal(out.status, 'redirect_blocked');
+    assert.equal(calls, 1);
+  }
+  let calls = 0;
+  const strict = await readPublic(first, () => { calls++; return reply('', 302, { location: regional }); },
+    { allowHost: host => host === 'www.xiaohongshu.com' });
+  assert.equal(strict.status, 'redirect_blocked');
+  assert.equal(calls, 1);
 });
 
 test('the client identifies itself and decodes bounded gzip, Brotli and deflate responses', async () => {

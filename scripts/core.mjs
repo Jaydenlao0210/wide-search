@@ -7,8 +7,11 @@ const defaults = {
 const supported = [...defaults.cn, ...defaults.global, 'startpage', 'exa', 'csdn', 'juejin', 'hackernews'];
 
 export function publicKeywords(query) {
-  if (!query || query.startsWith('--') || /[\x00-\x1f]|\w+:\/\//i.test(query) ||
-      /(?:token|secret|password|authorization|cookie|api[_-]?key|session|signature)\s*[:=]/i.test(query)) {
+  const link = /(?:[\p{L}\p{N}-]+\.)+[\p{L}\p{N}-]+(?::\d+)?[/?#]/u;
+  const hasLink = query.split(/\s+/).some(term =>
+    link.test(term) && !/^site:[\p{L}\p{N}.-]+(?:\/[\p{L}\p{N}._/-]*)?$/iu.test(term));
+  if (!query || query.startsWith('--') || hasLink || /[\x00-\x1f]|\/\//.test(query) ||
+      /(?:token|secret|password|authorization|cookie|api[_-]?key|session(?:id)?|signature|\bsid)\s*[:=]/i.test(query)) {
     throw Error('Use public keywords only. Pass a clean public HTTPS link to --read separately.');
   }
   return query;
@@ -19,6 +22,9 @@ export function parseReply(output, engine) {
   const start = output.search(/^\{/m);
   if (start < 0) throw Error('Missing JSON response.');
   const reply = JSON.parse(output.slice(start));
+  if (reply.status === 'restricted') {
+    throw Object.assign(Error('Search provider requires verification or limits access.'), { code: 'PROVIDER_RESTRICTED' });
+  }
   if (reply.status !== 'ok') throw Error(reply.error?.message || 'Invalid search response.');
   const { partialFailures, results, engines } = reply.data;
   if (partialFailures.length) throw Error(partialFailures[0].message);

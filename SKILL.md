@@ -27,7 +27,7 @@ node scripts/search.mjs --read "https://docs.python.org/3/whatsnew/3.13.html"
 node scripts/search.mjs "localization contract" --region global
 ```
 
-Check `coverage`, `evidence` and `alternatives`. The CLI already tries a public fallback for missing evidence. Do not repeat it. Add `--strict-sites` to skip outside sources. Read promising unchecked URLs only if access permits. If no live tools work, disclose the limitation. `--links-only` produces unsearched links.
+Check `coverage`, `evidence` and `alternatives`. Add `--strict-sites` to skip outside sources. If `alternativeCoverage` records a fallback, do not repeat it. Otherwise, after `--read` or an insufficient preview, apply step 3. Read unchecked links only if access permits. If no live tools work, disclose the limitation. `--links-only` produces unsearched links.
 
 For paid work, verify open status, date, client, scope, budget, eligibility and payment terms. Separate self-promotion and unverified leads. Never apply, message or pay.
 

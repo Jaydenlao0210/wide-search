@@ -61,8 +61,8 @@ node scripts/search.mjs --read "https://docs.python.org/3/whatsnew/3.13.html"
 
 - `--sites` 接受 1 至 10 個別名或網域，依序嘗試 DuckDuckGo、Bing。可用 `--engines` 改選 `duckduckgo,bing,brave,baidu,sogou,startpage`。每站回傳 1 至 10 筆，預設 3 筆。最多同時查 3 站，整輪限時 20 秒。
 - 先比對網址、過濾登入頁和追蹤參數，再嘗試讀取每站前兩筆。取得可用內容或遇到存取限制就停。若有網站證據不足，使用同一組公開關鍵字補查一輪，結果放在 `alternatives`。加 `--strict-sites` 可停用站外補查。
-- `--read` 單獨讀取網址，直接提供一個 HTTPS 網址也可以。此指令不將網址交給搜尋引擎。X 單篇貼文會送至 X 官方的公開預覽介面。一般頁面只接受 HTTPS，最多三次同站重新導向，限時 7.5 秒，回應及解壓後各限 2 MiB。請先移除私密參數。含權杖、帳密、未知查詢參數或帳號操作的網址可能被拒絕。
-- JSON 的 `coverage` 逐站記錄結果與引擎嘗試，`results` 只放指定網站的候選項。請先看每筆的 `evidence.status`，需要時再讀取未核對的連結。
+- `--read` 單獨讀取網址，直接提供一個 HTTPS 網址也可以。此指令不將網址交給搜尋引擎。X 單篇貼文會送至 X 官方的公開預覽介面。小紅書可轉至 RedNote 上編號相同的筆記。其餘轉址限制在同站。只接受 HTTPS，最多三次轉址，限時 7.5 秒，回應及解壓後各限 2 MiB。請先移除私密參數。含權杖、帳密、未知查詢參數或帳號操作的網址可能被拒絕。
+- JSON 的 `coverage` 逐站記錄結果與引擎嘗試。引擎要求驗證或限流時，該次嘗試會標記為 `restricted`，本輪停止向該引擎補查。`results` 只放指定網站的候選項。請先看每筆的 `evidence.status`，需要時再讀取未核對的連結。若 `alternativeCoverage` 已記錄站外補查，就不必重複執行。
 
 | 證據 | 能確認的範圍 |
 | --- | --- |

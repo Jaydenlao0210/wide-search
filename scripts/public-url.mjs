@@ -17,7 +17,8 @@ export function publicHost(host) {
 
 const tracking = /^(?:utm_.*|fbclid|gclid|msclkid|spm|igsh|igshid|share_source|share_medium|vd_source|ref_src)$/i;
 const contentId = /^(?:id|p|page|pid|v|bvid|aid|item_?id|sku_?id|video_?id|note_?id|story_fbid|fbid|lang|locale|t|s|index|list|post_?id|article_?id)$/i;
-const action = /(?:^|\/)(?:login|log-in|signin|sign-in|logout|log-out|signout|sign-out|signup|oauth2?|authorize|reset[-_]?password|unsubscribe|activate|confirm|delete|checkout|purchase)(?:[/.;]|$)/i;
+const account = /(?:^|\/)(?:(?:log|sign)[-_]?(?:in|out|up)|website-login|oauth2?|authorize|auth\/callback|magic[-_]?link|verify[-_]?email|email[-_]?verification|reset[-_]?password|password[\/_-]reset)(?:[/.;]|$)/i;
+const action = /(?:^|\/)(?:unsubscribe|activate|confirm|delete|checkout|purchase)(?:[/.;]|$)/i;
 
 export function publicUrl(raw) {
   const reject = () => { throw Error('Use a clean, public HTTPS permalink without secrets or account actions.'); };
@@ -27,7 +28,7 @@ export function publicUrl(raw) {
   if (!url || url.port || url.username || url.password || !publicHost(url.hostname)) reject();
   let path;
   try { path = decodeURIComponent(url.pathname); } catch { reject(); }
-  if (action.test(path) || /[\\\x00-\x1f]|%[a-f0-9]{2}/i.test(path)) reject();
+  if (account.test(path) || action.test(path) || /[\\\x00-\x1f]|%[a-f0-9]{2}/i.test(path)) reject();
   url.hash = '';
   for (const [name, value] of [...url.searchParams]) {
     if (tracking.test(name)) url.searchParams.delete(name);

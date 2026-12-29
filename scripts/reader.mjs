@@ -29,6 +29,18 @@ function extractEmbed(bytes, id) {
     : { status: 'no_content' };
 }
 
+function accessWall(heading, lead) {
+  if (/^(?:access denied|forbidden|403\b)/i.test(heading || lead)) return 'forbidden';
+  if (/^(?:captcha\b|just a moment\.\.\.|human verification)/i.test(heading || lead) ||
+      /安全验[证證]|安全驗證|请完成验证|人機驗證|verify (?:that )?you are (?:a )?human|complete the captcha/i.test(heading + ' ' + lead)) {
+    return 'verification_required';
+  }
+  if (/^(?:(?:please )?(?:log ?in|sign ?in|登入|登录)(?:\s|$|[•|–-])|账号登录|賬號登入)/i.test(heading) ||
+      /(?:log ?in|sign ?in) to (?:continue|view|read|see|access)|请先登录|請先登入|(?:登录|登入)(?:后|後|才可|即可)(?:查看|繼續|继续|閱讀|阅读|瀏覽|浏览)/i.test(lead)) {
+    return 'login_required';
+  }
+}
+
 function extract(bytes, type, url) {
   const charset = type.match(/charset=["']?([a-z0-9_-]+)/i)?.[1];
   const $ = loadBuffer(bytes, { encoding: { defaultEncoding: 'utf-8', transportLayerEncodingLabel: charset } });
@@ -36,17 +48,12 @@ function extract(bytes, type, url) {
   const heading = clean($('title').first().text());
   const title = (meta('og:title') || heading || clean($('h1').first().text())).slice(0, 300);
   const description = (meta('og:description') || meta('description') || meta('twitter:description')).slice(0, 1200);
-  $('script,style,noscript,template,svg,iframe,nav,footer,form,aside,[hidden],[aria-hidden="true"]').remove();
+  $('script,style,noscript,template,svg,iframe,nav,footer,aside,[hidden],[aria-hidden="true"]').remove();
   const lead = clean($('body').text()).slice(0, 260);
-  const gate = heading + ' ' + lead;
-  if (/captcha|安全验[证證]|安全驗證|请完成验证|verify (?:that )?you are human|just a moment\.\.\.|人機驗證/i.test(gate)) {
-    return { status: 'verification_required' };
-  }
-  if (/^(access denied|forbidden|403\b)/i.test(heading || lead)) return { status: 'forbidden' };
-  if (/^(?:(?:log ?in|sign ?in|登入|登录)(?:\s|$|[•|–-])|账号登录|賬號登入)/i.test(heading) ||
-      /(?:please |must |^)(?:log ?in|sign ?in) to (?:continue|view|read|see)|(?:请先|請先)?(?:登录|登入)(?:后|後|才可|即可)(?:查看|繼續|继续|閱讀|阅读|瀏覽|浏览)/i.test(lead)) {
-    return { status: 'login_required' };
-  }
+  const gate = accessWall(heading, lead);
+  if (gate) return { status: gate };
+  if ($('form input[type="password"]').length && !$('article').length) return { status: 'login_required' };
+  $('form').remove();
   // These shells often contain a sign-up banner or recommendations instead of the post.
   const preview = description ? { status: 'metadata', title, description } : { status: 'no_content' };
   if (platform(url.hostname)) return preview;
@@ -59,7 +66,13 @@ function extract(bytes, type, url) {
   return preview;
 }
 
-export async function readPublic(raw, send = request, deadline) {
+function sameDestination(current, next) {
+  if (next.hostname.replace(/^www\./, '') === current.hostname.replace(/^www\./, '')) return true;
+  return current.hostname === 'www.xiaohongshu.com' && next.hostname === 'www.rednote.com' &&
+    /^\/explore\/[a-f0-9]{24}$/i.test(current.pathname) && current.pathname === next.pathname && !next.search;
+}
+
+export async function readPublic(raw, send = request, { signal: deadline, allowHost } = {}) {
   let url = publicUrl(raw);
   const post = xPost(url);
   // X publishes the same public post as a script-free text preview in our output.
@@ -82,10 +95,10 @@ export async function readPublic(raw, send = request, deadline) {
         response.destroy();
         if ([301, 302, 303, 307, 308].includes(code) && headers.location) {
           const next = URL.parse(headers.location, url);
-          if (next && /\/(?:login|signin|sign-in|accounts\/login|i\/flow\/login)(?:\/|$)/i.test(next.pathname)) {
+          if (next && /\/(?:login|website-login|signin|sign-in)(?:\/|$)/i.test(next.pathname)) {
             return result('login_required');
           }
-          if (embed || !next || next.hostname.replace(/^www\./, '') !== url.hostname.replace(/^www\./, '')) {
+          if (embed || !next || !sameDestination(url, next) || (allowHost && !allowHost(next.hostname))) {
             return result('redirect_blocked');
           }
           try { url = publicUrl(next.href); } catch { return result('redirect_blocked'); }
@@ -119,6 +132,8 @@ export async function readPublic(raw, send = request, deadline) {
       if (embed) return { url: url.href, ...extractEmbed(bytes, post[2]) };
       if (/^text\/plain/i.test(type)) {
         const text = bytes.toString('utf8').trim();
+        const gate = accessWall('', clean(text.slice(0, 260)));
+        if (gate) return result(gate);
         return text ? { ...result('text'), text: text.slice(0, 4000), truncated: text.length > 4000 } : result('no_content');
       }
       return { url: url.href, ...extract(bytes, type, url) };

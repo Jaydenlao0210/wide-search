@@ -56,7 +56,7 @@ if (!login && !read && !scoped && args.includes('--help')) {
       const { discover, siteOptions } = await import('./discover.mjs');
       const config = siteOptions(args);
       const { readPublic } = await import('./reader.mjs');
-      report = await discover(config, search, (url, signal) => readPublic(url, undefined, signal));
+      report = await discover(config, search, (url, options) => readPublic(url, undefined, options));
     } else {
       report = await collect(options(args), search);
     }

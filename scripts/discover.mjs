@@ -55,6 +55,7 @@ function select(hits, engine, site, accept, limit) {
 
 export async function discover(config, search, read, signal = AbortSignal.timeout(20000)) {
   const { sites, query, limit, engines, strict } = config;
+  const restricted = new Set();
   async function lookup(target) {
     const site = target?.domains[0];
     const accept = host => target ? matchesHost(host, target.domains) : !sites.some(s => matchesHost(host, s.domains));
@@ -66,12 +67,14 @@ export async function discover(config, search, read, signal = AbortSignal.timeou
         const hits = await search(engine, terms, Math.max(5, limit), signal);
         rows = select(hits, engine, site, accept, limit);
         attempts.push({ engine, scope, status: rows.length ? 'ok' : 'empty' });
-      } catch {
-        attempts.push({ engine, scope, status: 'failed' });
+      } catch (error) {
+        if (error.code === 'PROVIDER_RESTRICTED') restricted.add(engine);
+        attempts.push({ engine, scope, status: restricted.has(engine) ? 'restricted' : 'failed' });
       }
     }
     for (const engine of engines) {
       if (signal.aborted) break;
+      if (restricted.has(engine)) continue;
       await attempt(engine, site);
       // A public post collection can be indexed separately from the platform root.
       if (target?.collection && attempts.length === 1 && attempts[0].status === 'empty' && !signal.aborted) {
@@ -82,7 +85,7 @@ export async function discover(config, search, read, signal = AbortSignal.timeou
     let status = rows.length ? 'snippet_only' : attempts.some(a => a.status === 'empty') ? 'empty' : 'failed';
     for (const row of rows.slice(0, 2)) {
       if (signal.aborted) break;
-      try { row.evidence = await read(row.url, signal); } catch { row.evidence = { status: 'failed' }; }
+      try { row.evidence = await read(row.url, { signal, allowHost: accept }); } catch { row.evidence = { status: 'failed' }; }
       const state = row.evidence.status;
       if (readable(state)) { status = state; break; }
       if (target && ['login_required', 'forbidden', 'rate_limited', 'verification_required'].includes(state)) break;

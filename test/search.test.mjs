@@ -17,6 +17,7 @@ test('the CLI parser accepts a progress line before JSON', async () => {
   assert.deepEqual(parseReply(output, 'juejin'), data.results);
   assert.throws(() => parseReply(output, 'bing'));
   assert.throws(() => parseReply('no JSON', 'bing'));
+  assert.throws(() => parseReply('{"status":"restricted"}', 'bing'), { code: 'PROVIDER_RESTRICTED' });
 });
 
 test('invalid inputs are rejected before any requests', () => {
@@ -33,6 +34,15 @@ test('common pasted credentials and signed links do not become general queries o
     assert.throws(() => options([query]), error => !error.message.includes('privateFixture'));
   }
   assert.equal(options(['OAuth token management']).query, 'OAuth token management');
+});
+
+test('schemeless links stay out of keyword searches while public site filters still work', () => {
+  for (const query of ['example.org/verify?code=privateFixture', '//example.org/anything?sid=privateFixture',
+    'check 例子.公司/驗證?key=privateFixture', 'see www.example.org:443/profile/privateFixture',
+    'site:example.org/?ticket=privateFixture', 'what about sid=privateFixture']) {
+    assert.throws(() => options([query]), error => !error.message.includes('privateFixture'));
+  }
+  assert.equal(options(['site:instagram.com/p/ NASA']).query, 'site:instagram.com/p/ NASA');
 });
 
 test('region and explicit selections do not send duplicate requests', () => {
